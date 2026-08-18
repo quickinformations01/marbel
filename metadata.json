@@ -1,0 +1,6 @@
+{
+  "name": "World Marble Survival",
+  "description": "Endless automated 195-country marble survival race with procedural physics obstacle courses, YouTube marathon recording modes, and continuous tournament transitions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

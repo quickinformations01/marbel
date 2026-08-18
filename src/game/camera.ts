@@ -1,0 +1,156 @@
+import { MarbleCompetitor } from '../types';
+
+export class CinematicCamera {
+  public x: number = 700;
+  public y: number = 600;
+  public targetX: number = 700;
+  public targetY: number = 600;
+  public zoom: number = 0.65;
+  public targetZoom: number = 0.65;
+  public shakeAmount: number = 0;
+
+  private canvasWidth: number = 1920;
+  private canvasHeight: number = 1080;
+  private focusedCompetitorId: string | null = null;
+
+  constructor() {}
+
+  public resize(width: number, height: number) {
+    this.canvasWidth = width;
+    this.canvasHeight = height;
+  }
+
+  public setFocusCountry(countryId: string | null) {
+    this.focusedCompetitorId = countryId;
+  }
+
+  public getFocusCountry(): string | null {
+    return this.focusedCompetitorId;
+  }
+
+  public addScreenShake(amount: number) {
+    this.shakeAmount = Math.min(20, this.shakeAmount + amount);
+  }
+
+  /**
+   * Updates camera position & zoom based on live competitor dynamics
+   */
+  public update(
+    competitors: MarbleCompetitor[],
+    arenaWidth: number,
+    arenaHeight: number,
+    delta: number,
+    speedMult: number
+  ) {
+    const activeCompetitors = competitors.filter((c) => !c.qualified && !c.eliminated);
+
+    // 1. If user selected a specific country to follow
+    if (this.focusedCompetitorId) {
+      const target = competitors.find((c) => c.country.id === this.focusedCompetitorId);
+      if (target && !target.eliminated) {
+        this.targetX = target.x;
+        this.targetY = target.y;
+        this.targetZoom = 1.35;
+      } else {
+        // Lost/eliminated, fallback to auto
+        this.focusedCompetitorId = null;
+      }
+    }
+
+    // 2. Auto Broadcast Tracking
+    if (!this.focusedCompetitorId) {
+      if (activeCompetitors.length === 0) {
+        // Point towards exit portal
+        this.targetX = arenaWidth / 2;
+        this.targetY = arenaHeight - 200;
+        this.targetZoom = 0.9;
+      } else if (activeCompetitors.length === 1) {
+        // Solo survivor finale!
+        const solo = activeCompetitors[0];
+        this.targetX = solo.x;
+        this.targetY = solo.y;
+        this.targetZoom = 1.45;
+      } else if (activeCompetitors.length <= 4) {
+        // Final few duels: tight tracking on leader & chaser
+        let minY = Infinity;
+        let maxY = -Infinity;
+        let sumX = 0;
+        let sumY = 0;
+
+        for (const c of activeCompetitors) {
+          sumX += c.x;
+          sumY += c.y;
+          if (c.y < minY) minY = c.y;
+          if (c.y > maxY) maxY = c.y;
+        }
+
+        this.targetX = sumX / activeCompetitors.length;
+        this.targetY = sumY / activeCompetitors.length;
+        const spread = Math.max(200, maxY - minY);
+        this.targetZoom = Math.min(1.3, Math.max(0.85, (this.canvasHeight * 0.55) / spread));
+      } else {
+        // High marble count: track center of mass of the lead 60% of pack
+        const sortedByY = [...activeCompetitors].sort((a, b) => b.y - a.y);
+        const topCount = Math.max(4, Math.floor(sortedByY.length * 0.6));
+        const leadPack = sortedByY.slice(0, topCount);
+
+        let sumX = 0;
+        let sumY = 0;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        let minX = Infinity;
+        let maxX = -Infinity;
+
+        for (const c of leadPack) {
+          sumX += c.x;
+          sumY += c.y;
+          if (c.x < minX) minX = c.x;
+          if (c.x > maxX) maxX = c.x;
+          if (c.y < minY) minY = c.y;
+          if (c.y > maxY) maxY = c.y;
+        }
+
+        const avgX = sumX / leadPack.length;
+        const avgY = sumY / leadPack.length;
+
+        // Weight towards the leader
+        const leader = sortedByY[0];
+        this.targetX = avgX * 0.6 + leader.x * 0.4;
+        this.targetY = avgY * 0.65 + leader.y * 0.35;
+
+        // Scale zoom based on pack dispersion
+        const spreadY = Math.max(400, maxY - minY + 200);
+        const baseZoom = activeCompetitors.length > 80 ? 0.62 : activeCompetitors.length > 30 ? 0.75 : 0.95;
+        this.targetZoom = Math.min(baseZoom, (this.canvasHeight * 0.65) / spreadY);
+      }
+    }
+
+    // Clamp targets within arena bounds + padding
+    this.targetX = Math.max(arenaWidth * 0.15, Math.min(arenaWidth * 0.85, this.targetX));
+    this.targetY = Math.max(300, Math.min(arenaHeight - 200, this.targetY));
+
+    // Smooth Lerp
+    const lerpSpeed = 0.08 * (delta / 16.66);
+    this.x += (this.targetX - this.x) * lerpSpeed;
+    this.y += (this.targetY - this.y) * lerpSpeed;
+    this.zoom += (this.targetZoom - this.zoom) * (lerpSpeed * 0.8);
+
+    // Screen Shake decay
+    if (this.shakeAmount > 0) {
+      this.shakeAmount *= 0.88;
+      if (this.shakeAmount < 0.1) this.shakeAmount = 0;
+    }
+  }
+
+  /**
+   * Applies camera transformation to 2D Canvas context
+   */
+  public applyTransform(ctx: CanvasRenderingContext2D) {
+    const shakeX = (Math.random() - 0.5) * this.shakeAmount;
+    const shakeY = (Math.random() - 0.5) * this.shakeAmount;
+
+    ctx.translate(this.canvasWidth / 2 + shakeX, this.canvasHeight / 2 + shakeY);
+    ctx.scale(this.zoom, this.zoom);
+    ctx.translate(-this.x, -this.y);
+  }
+}
