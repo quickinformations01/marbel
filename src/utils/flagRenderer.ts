@@ -6,7 +6,7 @@ const marbleCache = new Map<string, HTMLCanvasElement>();
 /**
  * Draws a gorgeous 3D spherical country marble onto a dedicated canvas
  */
-export function createMarbleTexture(country: Country, size: number = 64): HTMLCanvasElement {
+export function createMarbleTexture(country: Country, size: number = 128): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -35,10 +35,10 @@ export function createMarbleTexture(country: Country, size: number = 64): HTMLCa
     cy,
     radius
   );
-  sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
-  sphereGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.05)');
-  sphereGrad.addColorStop(0.8, 'rgba(0, 0, 0, 0.25)');
-  sphereGrad.addColorStop(1, 'rgba(0, 0, 0, 0.7)');
+  sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
+  sphereGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.08)');
+  sphereGrad.addColorStop(0.75, 'rgba(0, 0, 0, 0.2)');
+  sphereGrad.addColorStop(1, 'rgba(0, 0, 0, 0.75)');
 
   ctx.fillStyle = sphereGrad;
   ctx.beginPath();
@@ -52,24 +52,24 @@ export function createMarbleTexture(country: Country, size: number = 64): HTMLCa
     0,
     cx - radius * 0.38,
     cy - radius * 0.38,
-    radius * 0.45
+    radius * 0.48
   );
-  highlightGrad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
-  highlightGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.2)');
+  highlightGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+  highlightGrad.addColorStop(0.4, 'rgba(255, 255, 255, 0.35)');
   highlightGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
 
   ctx.fillStyle = highlightGrad;
   ctx.beginPath();
-  ctx.arc(cx - radius * 0.38, cy - radius * 0.38, radius * 0.45, 0, Math.PI * 2);
+  ctx.arc(cx - radius * 0.38, cy - radius * 0.38, radius * 0.48, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
 
-  // 5. Crisp Outer Border Ring
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-  ctx.lineWidth = 1.5;
+  // 5. Crisp Outer Border Ring & Specular Rim
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.lineWidth = Math.max(1.5, size * 0.025);
   ctx.beginPath();
-  ctx.arc(cx, cy, radius - 1, 0, Math.PI * 2);
+  ctx.arc(cx, cy, radius - 1.5, 0, Math.PI * 2);
   ctx.stroke();
 
   return canvas;
@@ -259,7 +259,7 @@ function drawFlagPattern(ctx: CanvasRenderingContext2D, country: Country, size: 
 /**
  * Gets or creates the cached marble canvas
  */
-export function getMarbleCanvas(country: Country, size: number = 64): HTMLCanvasElement {
+export function getMarbleCanvas(country: Country, size: number = 128): HTMLCanvasElement {
   const key = `${country.id}_${size}`;
   if (!marbleCache.has(key)) {
     const canvas = createMarbleTexture(country, size);
@@ -269,9 +269,105 @@ export function getMarbleCanvas(country: Country, size: number = 64): HTMLCanvas
 }
 
 /**
+ * Draws a gorgeous, realistic animated waving country flag on a flagpole
+ */
+export function drawWavingFlag(
+  ctx: CanvasRenderingContext2D,
+  country: Country,
+  poleX: number,
+  poleY: number,
+  flagWidth: number = 44,
+  flagHeight: number = 28,
+  time: number = 0,
+  isWinner: boolean = false
+): void {
+  ctx.save();
+
+  // 1. Flagpole (metallic golden pole for winner, polished chrome for standard)
+  const poleLen = flagHeight * 1.85;
+  const poleTopY = poleY - poleLen;
+  
+  ctx.strokeStyle = isWinner ? '#FFD700' : '#E2E8F0';
+  ctx.lineWidth = isWinner ? 3.5 : 2.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(poleX, poleY);
+  ctx.lineTo(poleX, poleTopY);
+  ctx.stroke();
+
+  // 2. Gold Finial Ball at top of pole
+  ctx.fillStyle = '#FFD700';
+  ctx.beginPath();
+  ctx.arc(poleX, poleTopY - 2, isWinner ? 4.5 : 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. Waving Cloth Flag Simulation
+  const slices = 16;
+  const sliceWidth = flagWidth / slices;
+  const waveFreq = 0.006;
+  const waveSpeed = 0.005;
+  const waveAmp = isWinner ? 5.5 : 4.0;
+
+  const colors = country.flagColors;
+  const numColors = colors.length;
+
+  for (let s = 0; s < slices; s++) {
+    const x0 = poleX + s * sliceWidth;
+    const x1 = poleX + (s + 1) * sliceWidth;
+
+    // Sinusoidal wave offset for ripple
+    const phase0 = (s / slices) * Math.PI * 2.2 - time * waveSpeed;
+    const phase1 = ((s + 1) / slices) * Math.PI * 2.2 - time * waveSpeed;
+
+    const yWave0 = Math.sin(phase0) * waveAmp * (0.3 + (s / slices) * 0.7);
+    const yWave1 = Math.sin(phase1) * waveAmp * (0.3 + ((s + 1) / slices) * 0.7);
+
+    // Light shading multiplier based on slope for realistic 3D silk folds
+    const slope = Math.cos(phase0);
+    const shade = 1.0 + slope * 0.18;
+
+    for (let c = 0; c < numColors; c++) {
+      const cFracTop = c / numColors;
+      const cFracBottom = (c + 1) / numColors;
+
+      const topY0 = poleTopY + cFracTop * flagHeight + yWave0;
+      const botY0 = poleTopY + cFracBottom * flagHeight + yWave0;
+      const topY1 = poleTopY + cFracTop * flagHeight + yWave1;
+      const botY1 = poleTopY + cFracBottom * flagHeight + yWave1;
+
+      ctx.fillStyle = colors[c];
+      ctx.beginPath();
+      ctx.moveTo(x0, topY0);
+      ctx.lineTo(x1, topY1);
+      ctx.lineTo(x1, botY1);
+      ctx.lineTo(x0, botY0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ripple shadow overlay
+      ctx.fillStyle = slope > 0 ? `rgba(255, 255, 255, ${slope * 0.16})` : `rgba(0, 0, 0, ${-slope * 0.22})`;
+      ctx.fill();
+    }
+  }
+
+  // 4. Crisp Country Code Badge on Flag
+  const midX = poleX + flagWidth * 0.45;
+  const midY = poleTopY + flagHeight * 0.5 + Math.sin(-time * waveSpeed + 1.0) * waveAmp * 0.6;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.fillRect(midX - 11, midY - 6.5, 22, 13);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `bold 9px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(country.id, midX, midY);
+
+  ctx.restore();
+}
+
+/**
  * Preloads all 195 country marble textures
  */
-export function preloadAllMarbles(countries: Country[], size: number = 64): void {
+export function preloadAllMarbles(countries: Country[], size: number = 128): void {
   for (const c of countries) {
     getMarbleCanvas(c, size);
   }

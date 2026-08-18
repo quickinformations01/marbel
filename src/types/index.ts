@@ -43,6 +43,10 @@ export interface MarbleCompetitor {
   qualified: boolean;
   eliminated: boolean;
   finishedAt: number | null;
+  finishRank: number | null;
+  isWinner?: boolean;
+  bounceOffset?: number;
+  flagWavePhase?: number;
   trail: { x: number; y: number; alpha: number }[];
   highlighted: boolean;
   score: number;

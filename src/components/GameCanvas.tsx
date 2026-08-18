@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { GameEngine } from '../game/engine';
-import { getMarbleCanvas } from '../utils/flagRenderer';
+import { getMarbleCanvas, drawWavingFlag } from '../utils/flagRenderer';
 import { ThemeConfig } from '../types';
 
 interface GameCanvasProps {
@@ -219,34 +219,101 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine }) => {
 
     ctx.save();
 
-    // Pulsing Outer Glow
-    const pulse = Math.sin(time * 0.005) * 6 + 12;
-    ctx.shadowColor = theme.portalColor;
-    ctx.shadowBlur = pulse;
+    // 1. Grand Winning Post Archway / Gate Towers
+    const postHeight = 110;
+    const postWidth = 26;
+    const leftX = cx - pw / 2 - postWidth / 2;
+    const rightX = cx + pw / 2 + postWidth / 2;
+    const archTopY = cy - postHeight;
 
-    // Portal Frame Base
+    // Left Goal Post Pillar (Checkered / Golden Metallic)
+    const leftGrad = ctx.createLinearGradient(leftX - postWidth / 2, 0, leftX + postWidth / 2, 0);
+    leftGrad.addColorStop(0, '#B8860B');
+    leftGrad.addColorStop(0.5, '#FFDF00');
+    leftGrad.addColorStop(1, '#8B6508');
+    ctx.fillStyle = leftGrad;
+    ctx.fillRect(leftX - postWidth / 2, archTopY, postWidth, postHeight + 25);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(leftX - postWidth / 2, archTopY, postWidth, postHeight + 25);
+
+    // Right Goal Post Pillar
+    const rightGrad = ctx.createLinearGradient(rightX - postWidth / 2, 0, rightX + postWidth / 2, 0);
+    rightGrad.addColorStop(0, '#B8860B');
+    rightGrad.addColorStop(0.5, '#FFDF00');
+    rightGrad.addColorStop(1, '#8B6508');
+    ctx.fillStyle = rightGrad;
+    ctx.fillRect(rightX - postWidth / 2, archTopY, postWidth, postHeight + 25);
+    ctx.strokeRect(rightX - postWidth / 2, archTopY, postWidth, postHeight + 25);
+
+    // Beacon Globes on top of twin pillars
+    const beaconPulse = Math.sin(time * 0.008) * 4 + 10;
+    ctx.shadowColor = '#FFD700';
+    ctx.shadowBlur = beaconPulse;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(leftX, archTopY, 14, 0, Math.PI * 2);
+    ctx.arc(rightX, archTopY, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Cross-Arch Banner: "★ WINNING POST • 1ST WINS ★"
+    const bannerH = 34;
+    const bannerY = archTopY + 12;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = '#000000';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.fillRect(leftX, bannerY, rightX - leftX, bannerH);
+    ctx.strokeStyle = '#FFD700';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(leftX, bannerY, rightX - leftX, bannerH);
+
+    // Animated marquee dots on the banner
+    const dotCount = 10;
+    for (let d = 0; d < dotCount; d++) {
+      const dx = leftX + 16 + (d * (rightX - leftX - 32)) / (dotCount - 1);
+      const isLit = Math.floor((time * 0.004 + d) % dotCount) === 0;
+      ctx.fillStyle = isLit ? '#FFDF00' : '#475569';
+      ctx.beginPath();
+      ctx.arc(dx, bannerY + 6, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#FFD700';
+    ctx.font = '900 13px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('★ WINNING POST • 1ST ADVANCES ★', cx, bannerY + bannerH / 2 + 2);
+
+    // 3. Illuminated Laser Finish Tape / Gate
+    const laserPulse = Math.sin(time * 0.01) * 0.2 + 0.8;
+    ctx.shadowColor = theme.portalColor;
+    ctx.shadowBlur = 20 * laserPulse;
+
     const portalGrad = ctx.createLinearGradient(cx - pw / 2, cy, cx + pw / 2, cy);
-    portalGrad.addColorStop(0, theme.portalColor);
-    portalGrad.addColorStop(0.5, '#FFFFFF');
-    portalGrad.addColorStop(1, theme.portalColor);
+    portalGrad.addColorStop(0, 'rgba(255, 215, 0, 0.3)');
+    portalGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.85)');
+    portalGrad.addColorStop(1, 'rgba(255, 215, 0, 0.3)');
 
     ctx.fillStyle = portalGrad;
     ctx.beginPath();
-    ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, 16);
+    ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, 12);
     ctx.fill();
 
-    // Rotating Event Horizon Aura
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, pw * 0.45, ph * 0.4, time * 0.003, 0, Math.PI * 2);
-    ctx.stroke();
+    // Checkered Racing Finish Line Tape
+    const checkW = 16;
+    const checkH = 10;
+    const numChecks = Math.floor(pw / checkW);
+    for (let i = 0; i < numChecks; i++) {
+      ctx.fillStyle = (i + Math.floor(time * 0.003)) % 2 === 0 ? '#FFFFFF' : '#000000';
+      ctx.fillRect(cx - pw / 2 + i * checkW, cy - 5, checkW, checkH);
+    }
 
-    ctx.fillStyle = '#050510';
-    ctx.font = 'bold 13px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('QUALIFY PORTAL', cx, cy);
+    // "FINISH LINE" floating tag
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = '#000000';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('FINISH LINE', cx, cy + ph / 2 + 14);
 
     ctx.restore();
   };
@@ -342,45 +409,80 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine }) => {
   const drawMarbles = (ctx: CanvasRenderingContext2D, eng: GameEngine, theme: ThemeConfig) => {
     const competitors = eng.activeCompetitors;
     const focusCountry = eng.camera.getFocusCountry();
-    const showNames = eng.showCountryNames || competitors.length <= 15;
+    const showNames = eng.showCountryNames || competitors.length <= 25;
+    const time = performance.now();
+
+    // Identify current leader in pack (highest Y coordinate)
+    let leadMarble: any = null;
+    let maxLeadY = -1;
+    for (const c of competitors) {
+      if (!c.eliminated && !c.qualified && c.y > maxLeadY) {
+        maxLeadY = c.y;
+        leadMarble = c;
+      }
+    }
 
     for (const comp of competitors) {
       if (comp.eliminated) continue;
 
-      // 1. Motion Trail
+      // 1. Dynamic Motion Trail
       if (comp.trail.length > 1) {
         for (let i = 0; i < comp.trail.length; i++) {
           const t = comp.trail[i];
-          ctx.fillStyle = `rgba(255, 255, 255, ${t.alpha * 0.25})`;
+          ctx.fillStyle = `rgba(255, 255, 255, ${t.alpha * 0.28})`;
           ctx.beginPath();
-          ctx.arc(t.x, t.y, comp.radius * 0.75, 0, Math.PI * 2);
+          ctx.arc(t.x, t.y, comp.radius * 0.8, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // 2. Pre-rendered 3D Marble Bitmap
-      const marbleCanvas = getMarbleCanvas(comp.country, 64);
+      // 2. Pre-rendered High-Res 3D Marble Bitmap
+      const marbleCanvas = getMarbleCanvas(comp.country, 128);
       const diameter = comp.radius * 2;
 
       ctx.save();
       ctx.translate(comp.x, comp.y);
 
-      // Qualified glow or focus highlight
-      if (comp.qualified) {
+      // Is this marble the Level Winner?
+      const isWinner = comp.isWinner || (comp.qualified && comp.finishRank === 1);
+
+      if (isWinner) {
+        // Energetic victory bounce squash & stretch
+        const bounceSquash = 1.0 + Math.sin(time * 0.014) * 0.12;
+        ctx.scale(2.0 - bounceSquash, bounceSquash);
+
+        // Golden Victory Aura & Pulsing Halo Rings
+        const auraPulse = Math.sin(time * 0.008) * 8 + 24;
+        ctx.shadowColor = '#FFDF00';
+        ctx.shadowBlur = auraPulse;
+
+        // Radiating victory shockwave ring
+        const ringRad = comp.radius + ((time * 0.05) % (comp.radius * 1.8));
+        const ringAlpha = Math.max(0, 1 - (ringRad - comp.radius) / (comp.radius * 1.8));
+        ctx.strokeStyle = `rgba(255, 223, 0, ${ringAlpha})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringRad, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (comp.qualified) {
         ctx.shadowColor = theme.portalColor;
-        ctx.shadowBlur = 16;
+        ctx.shadowBlur = 18;
       } else if (focusCountry === comp.country.id) {
         ctx.shadowColor = '#FFD700';
-        ctx.shadowBlur = 20;
+        ctx.shadowBlur = 22;
 
-        // Draw tracking chevron over focused country
+        // Tracking Chevron over focused country
         ctx.fillStyle = '#FFD700';
         ctx.beginPath();
         ctx.moveTo(0, -comp.radius - 14);
-        ctx.lineTo(-7, -comp.radius - 24);
-        ctx.lineTo(7, -comp.radius - 24);
+        ctx.lineTo(-9, -comp.radius - 26);
+        ctx.lineTo(9, -comp.radius - 26);
         ctx.closePath();
         ctx.fill();
+      } else if (leadMarble && leadMarble.country.id === comp.country.id && competitors.length > 5) {
+        // Golden aura for race leader
+        ctx.shadowColor = '#F59E0B';
+        ctx.shadowBlur = 16;
       }
 
       ctx.drawImage(
@@ -393,18 +495,108 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine }) => {
 
       ctx.restore();
 
-      // 3. Country Name Tag
-      if (showNames && !comp.qualified) {
+      // 3. WINNER SPECIAL: Waving National Flag & Golden Victory Crown!
+      if (isWinner) {
+        // Draw Animated Realistic Waving Silk Flag
+        const flagW = Math.max(52, comp.radius * 1.5);
+        const flagH = Math.max(32, comp.radius * 0.9);
+        drawWavingFlag(
+          ctx,
+          comp.country,
+          comp.x + comp.radius * 0.65,
+          comp.y - comp.radius * 0.75,
+          flagW,
+          flagH,
+          time,
+          true
+        );
+
+        // Draw Golden Champion Crown on Winner
         ctx.save();
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+        ctx.translate(comp.x, comp.y - comp.radius - 16 + Math.sin(time * 0.008) * 4);
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 10;
+        
+        // Crown Base
+        ctx.fillStyle = '#FFD700';
+        ctx.beginPath();
+        ctx.moveTo(-16, 4);
+        ctx.lineTo(16, 4);
+        ctx.lineTo(20, -14);
+        ctx.lineTo(9, -6);
+        ctx.lineTo(0, -18);
+        ctx.lineTo(-9, -6);
+        ctx.lineTo(-20, -14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crown Jewels
+        ctx.fillStyle = '#EF4444';
+        ctx.beginPath();
+        ctx.arc(0, -10, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#3B82F6';
+        ctx.beginPath();
+        ctx.arc(-11, -4, 2.5, 0, Math.PI * 2);
+        ctx.arc(11, -4, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // "1ST PLACE WINNER" Banner
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.strokeStyle = '#FFD700';
+        ctx.lineWidth = 1.5;
+        const winText = `🏆 1ST PLACE WINNER!`;
+        ctx.font = 'bold 11px sans-serif';
+        const wtw = ctx.measureText(winText).width;
+        ctx.fillRect(-wtw / 2 - 6, 12, wtw + 12, 18);
+        ctx.strokeRect(-wtw / 2 - 6, 12, wtw + 12, 18);
+        ctx.fillStyle = '#FFD700';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(winText, 0, 21);
+        ctx.restore();
+      } else if (comp.qualified) {
+        // Qualified Ribbon Badge
+        ctx.save();
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.9)';
         ctx.strokeStyle = '#FFFFFF';
         ctx.lineWidth = 1;
-        const text = comp.country.name;
-        ctx.font = 'bold 11px sans-serif';
+        const qText = `QUALIFIED #${comp.finishRank || '✓'}`;
+        ctx.font = 'bold 10px sans-serif';
+        const qtw = ctx.measureText(qText).width;
+        ctx.fillRect(comp.x - qtw / 2 - 5, comp.y - comp.radius - 18, qtw + 10, 16);
+        ctx.strokeRect(comp.x - qtw / 2 - 5, comp.y - comp.radius - 18, qtw + 10, 16);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(qText, comp.x, comp.y - comp.radius - 10);
+        ctx.restore();
+      } else if (leadMarble && leadMarble.country.id === comp.country.id && competitors.length <= 15) {
+        // Racing leader mini waving pennant
+        drawWavingFlag(
+          ctx,
+          comp.country,
+          comp.x + comp.radius * 0.6,
+          comp.y - comp.radius * 0.6,
+          36,
+          22,
+          time,
+          false
+        );
+      }
+
+      // 4. Country Name Tag
+      if (showNames && !comp.qualified && !isWinner) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+        ctx.lineWidth = 1.2;
+        const text = `${comp.country.id} • ${comp.country.name}`;
+        ctx.font = 'bold 12px sans-serif';
         const tw = ctx.measureText(text).width;
 
-        ctx.fillRect(comp.x - tw / 2 - 4, comp.y - comp.radius - 18, tw + 8, 14);
-        ctx.strokeRect(comp.x - tw / 2 - 4, comp.y - comp.radius - 18, tw + 8, 14);
+        ctx.fillRect(comp.x - tw / 2 - 6, comp.y - comp.radius - 20, tw + 12, 17);
+        ctx.strokeRect(comp.x - tw / 2 - 6, comp.y - comp.radius - 20, tw + 12, 17);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.textAlign = 'center';
@@ -417,6 +609,23 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine }) => {
 
   const drawParticles = (ctx: CanvasRenderingContext2D, theme: ThemeConfig, delta: number) => {
     const particles = particlesRef.current;
+
+    // If level is complete or champion crowned, spawn celebration gold/colored confetti
+    const isCelebrating = engine.levelWinner !== null || engine.tournamentWinner !== null;
+    if (isCelebrating && particles.length < 90 && Math.random() > 0.3) {
+      const confColors = ['#FFD700', '#FF4500', '#00E5FF', '#76FF03', '#FF007F', '#FFFFFF', '#FFDF00'];
+      particles.push({
+        x: engine.currentLevelConfig ? engine.currentLevelConfig.exitPortal.x + (Math.random() - 0.5) * 350 : 700 + (Math.random() - 0.5) * 400,
+        y: engine.currentLevelConfig ? engine.currentLevelConfig.exitPortal.y - Math.random() * 80 : 800,
+        vx: (Math.random() - 0.5) * 6,
+        vy: -3 - Math.random() * 5,
+        color: confColors[Math.floor(Math.random() * confColors.length)],
+        size: 3 + Math.random() * 4,
+        alpha: 1.0,
+        life: 0,
+        maxLife: 100 + Math.random() * 60,
+      });
+    }
 
     // Spawn subtle ambient floating embers/dust
     if (particles.length < 35 && Math.random() > 0.4) {
@@ -447,7 +656,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine }) => {
       }
 
       ctx.fillStyle = p.color;
-      ctx.globalAlpha = p.alpha * 0.6;
+      ctx.globalAlpha = p.alpha * 0.75;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
       ctx.fill();

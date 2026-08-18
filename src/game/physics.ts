@@ -23,7 +23,7 @@ export class PhysicsWorld {
   constructor(callbacks: PhysicsEngineCallbacks) {
     this.callbacks = callbacks;
     this.engine = Matter.Engine.create({
-      gravity: { x: 0, y: 0.46, scale: 0.001 },
+      gravity: { x: 0, y: 0.38, scale: 0.001 },
       enableSleeping: false,
     });
 
@@ -43,12 +43,25 @@ export class PhysicsWorld {
           const marbleBody = isMarbleA ? bodyA : bodyB;
           const otherBody = isMarbleA ? bodyB : bodyA;
 
-          // Check if entered exit portal sensor
+          // Check if entered exit portal sensor (Winning Post)
           if (otherBody.label === 'portal_sensor') {
             const comp = this.competitors.get(marbleBody.id);
             if (comp && !comp.qualified && !comp.eliminated) {
+              const currentRank = Array.from(this.competitors.values()).filter((c) => c.qualified).length + 1;
               comp.qualified = true;
+              comp.finishRank = currentRank;
               comp.finishedAt = performance.now();
+
+              if (currentRank === 1) {
+                comp.isWinner = true;
+                // High-energy celebratory bounce for 1st place winner!
+                Matter.Body.setVelocity(marbleBody, { x: (Math.random() - 0.5) * 1.5, y: -7.5 });
+                Matter.Body.setAngularVelocity(marbleBody, 0.15);
+              } else {
+                // Gentle podium landing hop for other qualifiers
+                Matter.Body.setVelocity(marbleBody, { x: (Math.random() - 0.5) * 2, y: -4.2 });
+              }
+
               soundManager.playQualifyChime();
               this.callbacks.onMarbleQualify(comp);
             }
@@ -67,7 +80,7 @@ export class PhysicsWorld {
             const dx = marbleBody.position.x - otherBody.position.x;
             const dy = marbleBody.position.y - otherBody.position.y;
             const dist = Math.hypot(dx, dy) || 1;
-            const kick = 0.006;
+            const kick = 0.007;
             Matter.Body.applyForce(marbleBody, marbleBody.position, {
               x: (dx / dist) * kick,
               y: (dy / dist) * kick,
@@ -79,7 +92,7 @@ export class PhysicsWorld {
               bodyA.velocity.x - bodyB.velocity.x,
               bodyA.velocity.y - bodyB.velocity.y
             );
-            if (relVel > 1.5) {
+            if (relVel > 1.2) {
               soundManager.playMarbleClack(relVel);
             }
           }
@@ -168,13 +181,13 @@ export class PhysicsWorld {
       }
     }
 
-    // Spawn Country Marbles
+    // Spawn Country Marbles (Large, highly recognizable balls)
     const marbleList: MarbleCompetitor[] = [];
-    const marbleRadius = survivors.length > 80 ? 15 : survivors.length > 30 ? 17 : 20;
+    const marbleRadius = survivors.length > 80 ? 25 : survivors.length > 30 ? 30 : survivors.length > 10 ? 36 : 42;
 
     // Grid dispersion in launch chute
-    const cols = Math.min(18, Math.max(8, Math.floor(config.launchChute.width / (marbleRadius * 2.6))));
-    const startX = config.launchChute.x - (cols * marbleRadius * 2.4) / 2;
+    const cols = Math.min(14, Math.max(6, Math.floor(config.launchChute.width / (marbleRadius * 2.4))));
+    const startX = config.launchChute.x - (cols * marbleRadius * 2.2) / 2;
     const startY = config.launchChute.y;
 
     // Shuffle starting grid order slightly for organic organic drops
@@ -186,14 +199,14 @@ export class PhysicsWorld {
       const jitterX = (Math.random() - 0.5) * 6;
       const jitterY = (Math.random() - 0.5) * 6;
 
-      const px = startX + col * marbleRadius * 2.4 + (row % 2 === 1 ? marbleRadius * 1.2 : 0) + jitterX;
-      const py = startY + row * marbleRadius * 2.2 + jitterY;
+      const px = startX + col * marbleRadius * 2.3 + (row % 2 === 1 ? marbleRadius * 1.15 : 0) + jitterX;
+      const py = startY + row * marbleRadius * 2.15 + jitterY;
 
       const body = Matter.Bodies.circle(px, py, marbleRadius, {
-        restitution: 0.54,
+        restitution: 0.58,
         friction: 0.012,
-        frictionAir: 0.007,
-        density: 0.0018,
+        frictionAir: 0.008,
+        density: 0.002,
         label: 'marble',
       });
 
@@ -216,6 +229,7 @@ export class PhysicsWorld {
         qualified: false,
         eliminated: false,
         finishedAt: null,
+        finishRank: null,
         trail: [],
         highlighted: false,
         score: 0,
@@ -251,14 +265,31 @@ export class PhysicsWorld {
 
       // Boundary safety check & marble position sync
       for (const [bodyId, comp] of this.competitors.entries()) {
-        if (comp.qualified || comp.eliminated) continue;
+        if (comp.eliminated) continue;
 
         const body = this.engine.world.bodies.find((b) => b.id === bodyId);
         if (!body) continue;
 
+        if (comp.qualified) {
+          // Keep syncing qualified ball physics for joyful victory hop
+          comp.x = body.position.x;
+          comp.y = body.position.y;
+          comp.vx = body.velocity.x;
+          comp.vy = body.velocity.y;
+
+          // If winner, apply rhythmic victory bounce physics if resting
+          if (comp.isWinner && Math.abs(comp.vy) < 0.2 && comp.y > this.arenaBounds.height - 120) {
+            Matter.Body.setVelocity(body, {
+              x: (Math.random() - 0.5) * 0.4,
+              y: -5.5,
+            });
+          }
+          continue;
+        }
+
         // Soft terminal velocity cap so falling speed stays suspenseful and readable
-        const maxVelY = 11.5;
-        const maxVelX = 14.0;
+        const maxVelY = 10.5;
+        const maxVelX = 13.0;
         if (body.velocity.y > maxVelY) {
           Matter.Body.setVelocity(body, {
             x: Math.max(-maxVelX, Math.min(maxVelX, body.velocity.x)),

@@ -94,7 +94,7 @@ export function generateLevel(
     y: 220,
     width: arenaWidth * 0.92,
     height: 320,
-    params: { opening: Math.max(160, arenaWidth * 0.28 - difficulty * 8) },
+    params: { opening: Math.max(260, arenaWidth * 0.35 - difficulty * 8) },
   });
 
   let currentY = 460;
@@ -322,14 +322,14 @@ export function generateLevel(
     currentY += tierHeight;
   }
 
-  // Pre-exit funnel hopper leading to the portal
+  // Pre-exit funnel hopper leading to the winning post
   obstacles.push({
     type: 'funnel',
     x: arenaWidth / 2,
-    y: arenaHeight - 240,
-    width: arenaWidth * 0.85,
-    height: 260,
-    params: { opening: Math.max(140, 220 - difficulty * 10) },
+    y: arenaHeight - 260,
+    width: arenaWidth * 0.88,
+    height: 280,
+    params: { opening: Math.max(280, 380 - difficulty * 10) },
   });
 
   // Calculate target survivors & elimination quota
@@ -372,13 +372,13 @@ export function generateLevel(
     launchChute: {
       x: arenaWidth / 2,
       y: 70,
-      width: arenaWidth * 0.6,
+      width: arenaWidth * 0.72,
     },
     exitPortal: {
       x: arenaWidth / 2,
-      y: arenaHeight - 60,
-      width: 140,
-      height: 40,
+      y: arenaHeight - 75,
+      width: 280,
+      height: 55,
     },
   };
 }

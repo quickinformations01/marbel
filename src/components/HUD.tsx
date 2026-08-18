@@ -284,30 +284,45 @@ export const HUD: React.FC<HUDProps> = ({
 
             {/* Level Winner Spotlight */}
             {engine.levelWinner && (
-              <div className="w-full bg-gradient-to-b from-amber-500/15 to-transparent border border-amber-400/40 rounded-2xl p-4 my-2 flex items-center justify-between gap-3 shadow-lg">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-12 h-12 rounded-full border-2 border-amber-400 shadow-md flex items-center justify-center font-black text-base"
-                    style={{
-                      backgroundColor: engine.levelWinner.primaryColor,
-                      color: engine.levelWinner.secondaryColor || '#FFF',
-                    }}
-                  >
-                    {engine.levelWinner.id}
+              <div className="w-full bg-gradient-to-b from-amber-500/20 to-slate-900/60 border-2 border-amber-400/60 rounded-2xl p-4 my-2.5 flex items-center justify-between gap-3 shadow-xl shadow-amber-500/10">
+                <div className="flex items-center gap-3.5">
+                  <div className="relative">
+                    <div
+                      className="w-14 h-14 rounded-full border-2 border-amber-300 shadow-lg flex items-center justify-center font-black text-lg text-white overflow-hidden relative"
+                      style={{
+                        backgroundColor: engine.levelWinner.primaryColor,
+                      }}
+                    >
+                      {/* Flag stripe accents */}
+                      {engine.levelWinner.flagColors.length > 1 && (
+                        <div className="absolute inset-0 flex flex-col opacity-80 pointer-events-none">
+                          {engine.levelWinner.flagColors.map((color, idx) => (
+                            <div key={idx} className="flex-1 w-full" style={{ backgroundColor: color }} />
+                          ))}
+                        </div>
+                      )}
+                      <span className="relative z-10 font-black drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+                        {engine.levelWinner.id}
+                      </span>
+                    </div>
+                    <div className="absolute -top-1.5 -right-1.5 bg-amber-400 text-slate-950 rounded-full p-1 shadow-md">
+                      <Trophy className="w-3.5 h-3.5" />
+                    </div>
                   </div>
                   <div className="text-left">
-                    <div className="text-[10px] uppercase font-black tracking-wider text-amber-300 flex items-center gap-1">
+                    <div className="text-[11px] uppercase font-black tracking-wider text-amber-300 flex items-center gap-1.5">
                       <Medal className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Round 1st Place Winner</span>
+                      <span>1st Across Winning Post!</span>
                     </div>
-                    <div className="text-lg font-black text-white">{engine.levelWinner.name}</div>
+                    <div className="text-xl font-black text-white">{engine.levelWinner.name}</div>
+                    <div className="text-[11px] text-amber-200/80 font-semibold">Level {engine.currentLevel} Champion</div>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-[10px] uppercase text-emerald-300 font-bold">Status</div>
-                  <div className="text-xs font-black text-emerald-400 flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>QUALIFIED #1</span>
+                <div className="text-right flex flex-col items-end">
+                  <div className="text-[10px] uppercase text-emerald-300 font-bold">Finish Rank</div>
+                  <div className="text-sm font-black text-emerald-400 flex items-center gap-1 bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 rounded-lg mt-0.5">
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>#1 WINNER</span>
                   </div>
                 </div>
               </div>
