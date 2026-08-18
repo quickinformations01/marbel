@@ -58,10 +58,8 @@ export class GameEngine {
     this.physics = new PhysicsWorld({
       onMarbleQualify: (comp) => this.handleMarbleQualify(comp),
       onMarbleEliminate: (comp) => this.handleMarbleEliminate(comp),
-      onCollision: (bodyA, bodyB, speed) => {
-        if (speed > 8) {
-          this.camera.addScreenShake(Math.min(8, speed * 0.4));
-        }
+      onCollision: (_bodyA, _bodyB, _speed) => {
+        // Rock-solid canvas: no camera screen shake
       },
     });
 
@@ -98,6 +96,9 @@ export class GameEngine {
     this.currentLevel = 1;
     this.champion = null;
     this.isMarathonRunning = true;
+
+    // Start upbeat background music
+    soundManager.startBgm();
 
     // Reset countries
     this.survivingCountries = this.cloneCountryRoster();
@@ -254,8 +255,6 @@ export class GameEngine {
     this.stateTimerTotal = this.transitionDelay;
     this.stateTimer = this.transitionDelay; // Automated delay before next level
 
-    soundManager.playLevelCompleteFanfare();
-
     // If some qualified, they form the new survivor roster
     if (this.qualifiedThisRound.length > 0) {
       if (!this.levelWinner) {
@@ -271,6 +270,8 @@ export class GameEngine {
         this.levelWinner = survivors[0];
       }
     }
+
+    soundManager.playLevelCompleteFanfare(this.levelWinner?.name, this.currentLevel);
 
     this.stats.totalLevelsCompleted += 1;
     this.stats.currentLevel = this.currentLevel;
@@ -302,7 +303,7 @@ export class GameEngine {
     });
 
     this.saveStats();
-    soundManager.playChampionVictoryAnthem();
+    soundManager.playChampionVictoryAnthem(winner.name);
 
     // Launch celebratory confetti!
     try {

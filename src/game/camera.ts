@@ -7,6 +7,8 @@ export class CinematicCamera {
   public targetY: number = 600;
   public zoom: number = 0.65;
   public targetZoom: number = 0.65;
+  public userZoomMultiplier: number = 1.0;
+  public isManualZoomActive: boolean = false;
   public shakeAmount: number = 0;
 
   private canvasWidth: number = 1920;
@@ -29,7 +31,24 @@ export class CinematicCamera {
   }
 
   public addScreenShake(amount: number) {
-    this.shakeAmount = Math.min(20, this.shakeAmount + amount);
+    // Canvas is kept rock-solid stable: no camera shake on screen
+    this.shakeAmount = 0;
+  }
+
+  public adjustUserZoom(deltaFactor: number) {
+    const next = Math.max(0.35, Math.min(2.8, this.userZoomMultiplier * deltaFactor));
+    this.userZoomMultiplier = next;
+    this.isManualZoomActive = Math.abs(this.userZoomMultiplier - 1.0) > 0.05;
+  }
+
+  public setUserZoomMultiplier(multiplier: number) {
+    this.userZoomMultiplier = Math.max(0.35, Math.min(2.8, multiplier));
+    this.isManualZoomActive = Math.abs(this.userZoomMultiplier - 1.0) > 0.05;
+  }
+
+  public resetUserZoom() {
+    this.userZoomMultiplier = 1.0;
+    this.isManualZoomActive = false;
   }
 
   /**
@@ -128,6 +147,9 @@ export class CinematicCamera {
       }
     }
 
+    // Apply user manual pinch / touch zoom multiplier
+    const effectiveTargetZoom = this.targetZoom * this.userZoomMultiplier;
+
     // Clamp targets within arena bounds + padding
     this.targetX = Math.max(arenaWidth * 0.15, Math.min(arenaWidth * 0.85, this.targetX));
     this.targetY = Math.max(300, Math.min(arenaHeight - 200, this.targetY));
@@ -136,23 +158,17 @@ export class CinematicCamera {
     const lerpSpeed = 0.08 * (delta / 16.66);
     this.x += (this.targetX - this.x) * lerpSpeed;
     this.y += (this.targetY - this.y) * lerpSpeed;
-    this.zoom += (this.targetZoom - this.zoom) * (lerpSpeed * 0.8);
+    this.zoom += (effectiveTargetZoom - this.zoom) * (lerpSpeed * 0.8);
 
-    // Screen Shake decay
-    if (this.shakeAmount > 0) {
-      this.shakeAmount *= 0.88;
-      if (this.shakeAmount < 0.1) this.shakeAmount = 0;
-    }
+    // Screen Shake is zeroed out for perfectly stable canvas
+    this.shakeAmount = 0;
   }
 
   /**
-   * Applies camera transformation to 2D Canvas context
+   * Applies camera transformation to 2D Canvas context (completely stable without shake)
    */
   public applyTransform(ctx: CanvasRenderingContext2D) {
-    const shakeX = (Math.random() - 0.5) * this.shakeAmount;
-    const shakeY = (Math.random() - 0.5) * this.shakeAmount;
-
-    ctx.translate(this.canvasWidth / 2 + shakeX, this.canvasHeight / 2 + shakeY);
+    ctx.translate(this.canvasWidth / 2, this.canvasHeight / 2);
     ctx.scale(this.zoom, this.zoom);
     ctx.translate(-this.x, -this.y);
   }

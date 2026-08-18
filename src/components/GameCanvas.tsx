@@ -72,7 +72,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine }) => {
     };
   }, [engine]);
 
-  // Click on marble to track that country!
+  const initialTouchDistanceRef = useRef<number | null>(null);
+  const initialZoomMultRef = useRef<number>(1.0);
+  const lastTapTimeRef = useRef<number>(0);
+
+  // Click / Tap on marble to track that country!
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas || !engine.currentConfig) return;
@@ -101,6 +105,50 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine }) => {
     } else {
       engine.setFocusCountry(null);
     }
+  };
+
+  // Touch Pinch-to-Zoom handling for mobile
+  const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length === 2) {
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+      initialTouchDistanceRef.current = dist;
+      initialZoomMultRef.current = engine.camera.userZoomMultiplier;
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length === 2 && initialTouchDistanceRef.current !== null) {
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+      const ratio = dist / Math.max(1, initialTouchDistanceRef.current);
+      engine.camera.setUserZoomMultiplier(initialZoomMultRef.current * ratio);
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length < 2) {
+      initialTouchDistanceRef.current = null;
+    }
+
+    // Double tap detector to reset zoom on touch
+    if (e.changedTouches.length === 1 && e.touches.length === 0) {
+      const now = performance.now();
+      if (now - lastTapTimeRef.current < 320) {
+        engine.camera.resetUserZoom();
+        engine.setFocusCountry(null);
+      }
+      lastTapTimeRef.current = now;
+    }
+  };
+
+  // Mouse wheel zoom
+  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.08 : 0.92;
+    engine.camera.adjustUserZoom(factor);
   };
 
   /**
@@ -669,13 +717,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine }) => {
     <div
       id="game-canvas-container"
       ref={containerRef}
-      className="relative w-full h-full overflow-hidden select-none bg-black flex items-center justify-center cursor-pointer"
+      className="relative w-full h-full overflow-hidden select-none bg-black flex items-center justify-center cursor-pointer touch-none"
     >
       <canvas
         id="world-marble-canvas"
         ref={canvasRef}
         onClick={handleCanvasClick}
-        className="w-full h-full block"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onWheel={handleWheel}
+        className="w-full h-full block touch-none"
       />
     </div>
   );

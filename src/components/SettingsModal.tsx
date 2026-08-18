@@ -11,6 +11,7 @@ interface SettingsModalProps {
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ engine, onClose }) => {
   const [vol, setVol] = useState(soundManager.getVolume());
+  const [bgmEnabled, setBgmEnabled] = useState(soundManager.getBgmEnabled());
   const [transitionDelay, setTransitionDelay] = useState(engine.transitionDelay);
   const [showNames, setShowNames] = useState(engine.showCountryNames);
   const [gameMode, setGameModeState] = useState<GameMode>(engine.gameMode);
@@ -20,6 +21,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ engine, onClose })
     const v = parseFloat(e.target.value);
     setVol(v);
     soundManager.setVolume(v);
+  };
+
+  const handleToggleBgm = () => {
+    const next = !bgmEnabled;
+    setBgmEnabled(next);
+    soundManager.setBgmEnabled(next);
   };
 
   const handleDelayChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -171,6 +178,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ engine, onClose })
 
           {/* Toggles */}
           <div className="pt-3 border-t border-white/10 space-y-3">
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
+              <div>
+                <div className="text-sm font-bold text-white flex items-center gap-2">
+                  <Volume2 className="w-4 h-4 text-cyan-400" />
+                  <span>Background Music (BGM)</span>
+                </div>
+                <div className="text-xs text-slate-400">
+                  Uplifting procedural electronic sports race broadcast soundtrack
+                </div>
+              </div>
+              <input
+                id="toggle-bgm"
+                type="checkbox"
+                checked={bgmEnabled}
+                onChange={handleToggleBgm}
+                className="w-5 h-5 accent-cyan-400 cursor-pointer rounded"
+              />
+            </div>
+
             <div className="flex items-center justify-between p-2 rounded-xl bg-white/[0.02] border border-white/5">
               <div>
                 <div className="text-sm font-bold text-white">Country Name Tags</div>
