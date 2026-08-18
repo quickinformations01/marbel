@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   Play,
   Pause,
-  FastForward,
   Volume2,
   VolumeX,
   Maximize2,
@@ -24,6 +23,8 @@ import {
 } from 'lucide-react';
 import { GameEngine } from '../game/engine';
 import { soundManager } from '../utils/audio';
+import { getMarbleCanvas } from '../utils/flagRenderer';
+import { Country } from '../types';
 
 interface HUDProps {
   engine: GameEngine;
@@ -31,6 +32,41 @@ interface HUDProps {
   onOpenStats: () => void;
   onOpenSettings: () => void;
 }
+
+/**
+ * Big, gorgeous 3D Country Marble Canvas for Winner Spotlight
+ */
+const WinnerBallCanvas: React.FC<{ country: Country; size?: number }> = ({ country, size = 110 }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, size, size);
+    const marble = getMarbleCanvas(country, 192);
+    ctx.drawImage(marble, 0, 0, size, size);
+  }, [country, size]);
+
+  return (
+    <div className="relative flex items-center justify-center">
+      {/* Outer Golden Glow Halo */}
+      <div 
+        className="absolute rounded-full bg-amber-400/35 blur-xl animate-pulse"
+        style={{ width: size * 1.1, height: size * 1.1 }}
+      />
+      <canvas
+        ref={canvasRef}
+        width={size}
+        height={size}
+        className="relative z-10 drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)] animate-bounce"
+        style={{ width: size, height: size, animationDuration: '2.4s' }}
+      />
+    </div>
+  );
+};
 
 export const HUD: React.FC<HUDProps> = ({
   engine,
@@ -205,55 +241,40 @@ export const HUD: React.FC<HUDProps> = ({
       {engine.state === 'tournament_victory' && engine.champion && (
         <div
           id="hud-champion-victory-modal"
-          className="self-center my-auto w-full max-w-xl flex flex-col items-center justify-center text-center animate-in fade-in zoom-in duration-500 pointer-events-auto"
+          className="self-center my-auto w-full max-w-sm sm:max-w-md mx-4 flex flex-col items-center justify-center text-center animate-in fade-in zoom-in duration-500 pointer-events-auto"
         >
-          <div className="w-full bg-slate-950/85 backdrop-blur-2xl border-2 border-amber-400/60 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-amber-500/30 flex flex-col items-center relative overflow-hidden text-white">
-            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-200 to-amber-500 animate-pulse" />
+          <div className="w-full bg-slate-950/90 backdrop-blur-2xl border-2 border-amber-400/80 rounded-3xl p-5 sm:p-7 shadow-2xl shadow-amber-500/30 flex flex-col items-center relative overflow-hidden text-white">
+            <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-500 via-yellow-200 to-amber-500 animate-pulse" />
             
-            {/* Crown Icon */}
-            <div className="w-16 h-16 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center mb-3 shadow-lg shadow-amber-400/30">
-              <Crown className="w-9 h-9 text-amber-300 animate-bounce" />
+            {/* Crown Badge */}
+            <div className="text-xs font-black uppercase tracking-widest text-amber-300 flex items-center gap-1.5 mb-2">
+              <Crown className="w-4 h-4 text-amber-400 animate-bounce" />
+              <span>TOURNAMENT CHAMPION</span>
+              <Crown className="w-4 h-4 text-amber-400 animate-bounce" />
             </div>
 
-            <div className="text-xs font-black uppercase tracking-widest text-amber-300 flex items-center gap-2 mb-1">
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>TOURNAMENT #{engine.currentTournament} CHAMPION</span>
-              <Sparkles className="w-4 h-4 text-amber-400" />
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight drop-shadow-lg mb-2">
-              {engine.champion.name.toUpperCase()}
-            </h1>
-
-            {/* Champion Flag Avatar */}
-            <div className="flex items-center gap-4 my-3 bg-white/5 border border-white/10 px-5 py-3 rounded-2xl backdrop-blur-md">
-              <div
-                className="w-14 h-14 rounded-full border-2 border-amber-400 shadow-xl flex items-center justify-center font-black text-lg text-white"
-                style={{
-                  backgroundColor: engine.champion.primaryColor,
-                  color: engine.champion.secondaryColor || '#FFFFFF',
-                }}
-              >
-                {engine.champion.id}
-              </div>
-              <div className="text-left">
-                <div className="text-xs text-amber-300/90 font-bold uppercase">Last Standing Nation</div>
-                <div className="text-sm font-black text-white">Survived All 195 Competitors!</div>
-                <div className="text-[11px] text-slate-300">Conquered Level {engine.currentLevel}</div>
+            {/* Giant Champion Ball on Screen */}
+            <div className="flex flex-col items-center my-2">
+              <WinnerBallCanvas country={engine.champion} size={120} />
+              
+              <div className="mt-3">
+                <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight drop-shadow-lg">
+                  {engine.champion.name}
+                </h1>
+                <div className="inline-flex items-center gap-1.5 bg-amber-400/25 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-black px-3.5 py-1.5 rounded-full mt-2">
+                  <Trophy className="w-4 h-4 text-amber-400" />
+                  <span>Sole Survivor of all 195 Nations!</span>
+                </div>
               </div>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-300 max-w-md mt-1 leading-relaxed">
-              Outlasted the world across gauntlets of spinning turbines, kinetic flippers, gravity plunges, and pendulum crushers!
-            </p>
-
-            {/* Automated Restart Countdown Bar */}
-            <div className="w-full mt-5 pt-4 border-t border-white/10 flex flex-col items-center">
-              <div className="text-xs font-bold text-slate-400 mb-2 flex items-center gap-1.5">
-                <Flame className="w-4 h-4 text-amber-400" />
-                <span>Next 195-Nation Tournament in {Math.max(0, engine.stateTimer).toFixed(1)}s</span>
+            {/* Countdown to Next Tournament */}
+            <div className="w-full mt-4 pt-3.5 border-t border-white/10 flex flex-col items-center">
+              <div className="text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <Flame className="w-3.5 h-3.5 text-amber-400" />
+                <span>Next 195 Tournament in {Math.max(0, engine.stateTimer).toFixed(1)}s</span>
               </div>
-              <div className="w-full bg-white/10 h-2.5 rounded-full overflow-hidden border border-white/10">
+              <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden border border-white/10">
                 <div
                   className="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-100"
                   style={{
@@ -270,101 +291,60 @@ export const HUD: React.FC<HUDProps> = ({
       {engine.state === 'level_complete' && (
         <div
           id="hud-level-complete-modal"
-          className="self-center my-auto w-full max-w-lg flex flex-col items-center justify-center text-center animate-in fade-in zoom-in duration-300 pointer-events-auto"
+          className="self-center my-auto w-full max-w-sm sm:max-w-md mx-4 flex flex-col items-center justify-center text-center animate-in fade-in zoom-in duration-300 pointer-events-auto"
         >
-          <div className="w-full bg-slate-950/85 backdrop-blur-2xl border border-cyan-400/50 rounded-3xl p-5 sm:p-7 shadow-2xl shadow-cyan-500/20 flex flex-col items-center relative overflow-hidden text-white">
-            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent" />
+          <div className="w-full bg-slate-950/90 backdrop-blur-2xl border-2 border-amber-400/60 rounded-3xl p-5 sm:p-6 shadow-2xl shadow-amber-500/20 flex flex-col items-center relative overflow-hidden text-white">
+            <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-400 via-yellow-200 to-amber-400" />
             
-            {/* Header / Level Badge */}
-            <div className="flex items-center gap-2 text-cyan-300 font-bold text-xs uppercase tracking-widest mb-1.5">
-              <Trophy className="w-4 h-4 text-amber-400" />
-              <span>LEVEL {engine.currentLevel} COMPLETE</span>
-              <Trophy className="w-4 h-4 text-amber-400" />
+            {/* Header Badge */}
+            <div className="flex items-center gap-1.5 text-amber-300 font-black text-xs uppercase tracking-widest mb-2">
+              <Trophy className="w-3.5 h-3.5 text-amber-400" />
+              <span>ROUND {engine.currentLevel} WINNER</span>
+              <Trophy className="w-3.5 h-3.5 text-amber-400" />
             </div>
 
-            {/* Level Winner Spotlight */}
+            {/* Big Winner Marble */}
             {engine.levelWinner && (
-              <div className="w-full bg-gradient-to-b from-amber-500/20 to-slate-900/60 border-2 border-amber-400/60 rounded-2xl p-4 my-2.5 flex items-center justify-between gap-3 shadow-xl shadow-amber-500/10">
-                <div className="flex items-center gap-3.5">
-                  <div className="relative">
-                    <div
-                      className="w-14 h-14 rounded-full border-2 border-amber-300 shadow-lg flex items-center justify-center font-black text-lg text-white overflow-hidden relative"
-                      style={{
-                        backgroundColor: engine.levelWinner.primaryColor,
-                      }}
-                    >
-                      {/* Flag stripe accents */}
-                      {engine.levelWinner.flagColors.length > 1 && (
-                        <div className="absolute inset-0 flex flex-col opacity-80 pointer-events-none">
-                          {engine.levelWinner.flagColors.map((color, idx) => (
-                            <div key={idx} className="flex-1 w-full" style={{ backgroundColor: color }} />
-                          ))}
-                        </div>
-                      )}
-                      <span className="relative z-10 font-black drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-                        {engine.levelWinner.id}
-                      </span>
-                    </div>
-                    <div className="absolute -top-1.5 -right-1.5 bg-amber-400 text-slate-950 rounded-full p-1 shadow-md">
-                      <Trophy className="w-3.5 h-3.5" />
-                    </div>
-                  </div>
-                  <div className="text-left">
-                    <div className="text-[11px] uppercase font-black tracking-wider text-amber-300 flex items-center gap-1.5">
-                      <Medal className="w-3.5 h-3.5 text-amber-400" />
-                      <span>1st Across Winning Post!</span>
-                    </div>
-                    <div className="text-xl font-black text-white">{engine.levelWinner.name}</div>
-                    <div className="text-[11px] text-amber-200/80 font-semibold">Level {engine.currentLevel} Champion</div>
-                  </div>
-                </div>
-                <div className="text-right flex flex-col items-end">
-                  <div className="text-[10px] uppercase text-emerald-300 font-bold">Finish Rank</div>
-                  <div className="text-sm font-black text-emerald-400 flex items-center gap-1 bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 rounded-lg mt-0.5">
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>#1 WINNER</span>
+              <div className="flex flex-col items-center my-1.5">
+                <WinnerBallCanvas country={engine.levelWinner} size={105} />
+                
+                <div className="mt-2.5">
+                  <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight drop-shadow-md">
+                    {engine.levelWinner.name}
+                  </h1>
+                  <div className="inline-flex items-center gap-1.5 bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-black px-3 py-1 rounded-full mt-1.5">
+                    <Medal className="w-3.5 h-3.5 text-amber-400" />
+                    <span>1st Across the Winning Post!</span>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Stats Overview */}
-            <div className="w-full grid grid-cols-2 gap-2 my-2 text-left">
-              <div className="bg-white/[0.04] border border-white/10 p-2.5 rounded-xl">
-                <div className="text-[10px] text-emerald-400 font-bold uppercase flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Advancing Nations</span>
-                </div>
-                <div className="text-base font-black text-white mt-0.5">
-                  {engine.survivingCountries.length} Countries Safe
+            {/* Simple Status Summary */}
+            <div className="w-full grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-white/10 text-center">
+              <div className="bg-white/5 border border-white/10 py-1.5 px-2.5 rounded-xl">
+                <div className="text-[10px] text-emerald-400 font-bold uppercase">Qualified</div>
+                <div className="text-sm sm:text-base font-black text-white">
+                  {engine.survivingCountries.length} Nations Safe
                 </div>
               </div>
-
-              <div className="bg-white/[0.04] border border-white/10 p-2.5 rounded-xl">
-                <div className="text-[10px] text-rose-400 font-bold uppercase flex items-center gap-1">
-                  <Skull className="w-3.5 h-3.5" />
-                  <span>Eliminated This Stage</span>
-                </div>
-                <div className="text-base font-black text-white mt-0.5">
-                  {engine.eliminatedThisRound.length} Eliminated
+              <div className="bg-white/5 border border-white/10 py-1.5 px-2.5 rounded-xl">
+                <div className="text-[10px] text-rose-400 font-bold uppercase">Eliminated</div>
+                <div className="text-sm sm:text-base font-black text-white">
+                  {engine.eliminatedThisRound.length} Knocked Out
                 </div>
               </div>
             </div>
 
-            {/* Automatic Progression Progress Bar */}
-            <div className="w-full mt-3 pt-3 border-t border-white/10">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-300 mb-1.5">
-                <span className="flex items-center gap-1.5 text-cyan-300">
-                  <Zap className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Loading Level {engine.currentLevel + 1} with new hurdles...</span>
-                </span>
-                <span className="font-mono text-cyan-400">
-                  {Math.max(0, engine.stateTimer).toFixed(1)}s
-                </span>
+            {/* Simple Countdown Progress */}
+            <div className="w-full mt-3 flex flex-col items-center">
+              <div className="text-[11px] font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Next Round in {Math.max(0, engine.stateTimer).toFixed(1)}s</span>
               </div>
               <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden border border-white/10">
                 <div
-                  className="h-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-300 transition-all duration-100"
+                  className="h-full bg-gradient-to-r from-amber-400 to-yellow-200 transition-all duration-100"
                   style={{
                     width: `${Math.max(0, Math.min(100, (1 - engine.stateTimer / engine.stateTimerTotal) * 100))}%`,
                   }}

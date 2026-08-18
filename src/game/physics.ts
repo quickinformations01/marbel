@@ -23,7 +23,7 @@ export class PhysicsWorld {
   constructor(callbacks: PhysicsEngineCallbacks) {
     this.callbacks = callbacks;
     this.engine = Matter.Engine.create({
-      gravity: { x: 0, y: 0.38, scale: 0.001 },
+      gravity: { x: 0, y: 0.22, scale: 0.001 },
       enableSleeping: false,
     });
 
@@ -183,14 +183,14 @@ export class PhysicsWorld {
 
     // Spawn Country Marbles (Large, highly recognizable balls)
     const marbleList: MarbleCompetitor[] = [];
-    const marbleRadius = survivors.length > 80 ? 25 : survivors.length > 30 ? 30 : survivors.length > 10 ? 36 : 42;
+    const marbleRadius = survivors.length > 80 ? 32 : survivors.length > 30 ? 40 : survivors.length > 10 ? 50 : 60;
 
     // Grid dispersion in launch chute
-    const cols = Math.min(14, Math.max(6, Math.floor(config.launchChute.width / (marbleRadius * 2.4))));
+    const cols = Math.min(12, Math.max(5, Math.floor(config.launchChute.width / (marbleRadius * 2.3))));
     const startX = config.launchChute.x - (cols * marbleRadius * 2.2) / 2;
     const startY = config.launchChute.y;
 
-    // Shuffle starting grid order slightly for organic organic drops
+    // Shuffle starting grid order slightly for organic drops
     const shuffled = [...survivors].sort(() => Math.random() - 0.5);
 
     shuffled.forEach((country, idx) => {
@@ -199,21 +199,21 @@ export class PhysicsWorld {
       const jitterX = (Math.random() - 0.5) * 6;
       const jitterY = (Math.random() - 0.5) * 6;
 
-      const px = startX + col * marbleRadius * 2.3 + (row % 2 === 1 ? marbleRadius * 1.15 : 0) + jitterX;
-      const py = startY + row * marbleRadius * 2.15 + jitterY;
+      const px = startX + col * marbleRadius * 2.25 + (row % 2 === 1 ? marbleRadius * 1.12 : 0) + jitterX;
+      const py = startY + row * marbleRadius * 2.1 + jitterY;
 
       const body = Matter.Bodies.circle(px, py, marbleRadius, {
-        restitution: 0.58,
-        friction: 0.012,
-        frictionAir: 0.008,
-        density: 0.002,
+        restitution: 0.55,
+        friction: 0.015,
+        frictionAir: 0.015,
+        density: 0.0025,
         label: 'marble',
       });
 
-      // Give slight initial push
+      // Give gentle initial drop
       Matter.Body.setVelocity(body, {
-        x: (Math.random() - 0.5) * 0.8,
-        y: Math.random() * 0.2,
+        x: (Math.random() - 0.5) * 0.5,
+        y: Math.random() * 0.15,
       });
 
       Matter.Composite.add(this.engine.world, body);
@@ -255,9 +255,9 @@ export class PhysicsWorld {
     const stepDelta = (deltaMs * speedMult) / subSteps;
 
     for (let s = 0; s < subSteps; s++) {
-      // Update dynamic motorized obstacles
+      // Update dynamic motorized obstacles at calm pacing
       for (const obs of this.dynamicObstacles) {
-        obs.update(this.accumulatedTime, stepDelta, 1.0);
+        obs.update(this.accumulatedTime, stepDelta, 0.75);
       }
 
       // Step physics engine
@@ -280,16 +280,16 @@ export class PhysicsWorld {
           // If winner, apply rhythmic victory bounce physics if resting
           if (comp.isWinner && Math.abs(comp.vy) < 0.2 && comp.y > this.arenaBounds.height - 120) {
             Matter.Body.setVelocity(body, {
-              x: (Math.random() - 0.5) * 0.4,
-              y: -5.5,
+              x: (Math.random() - 0.5) * 0.3,
+              y: -4.5,
             });
           }
           continue;
         }
 
-        // Soft terminal velocity cap so falling speed stays suspenseful and readable
-        const maxVelY = 10.5;
-        const maxVelX = 13.0;
+        // Soft terminal velocity cap so falling speed stays slow, smooth and readable
+        const maxVelY = 5.8;
+        const maxVelX = 7.2;
         if (body.velocity.y > maxVelY) {
           Matter.Body.setVelocity(body, {
             x: Math.max(-maxVelX, Math.min(maxVelX, body.velocity.x)),

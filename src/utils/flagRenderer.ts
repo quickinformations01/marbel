@@ -6,7 +6,7 @@ const marbleCache = new Map<string, HTMLCanvasElement>();
 /**
  * Draws a gorgeous 3D spherical country marble onto a dedicated canvas
  */
-export function createMarbleTexture(country: Country, size: number = 128): HTMLCanvasElement {
+export function createMarbleTexture(country: Country, size: number = 192): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -35,10 +35,10 @@ export function createMarbleTexture(country: Country, size: number = 128): HTMLC
     cy,
     radius
   );
-  sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
+  sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
   sphereGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.08)');
-  sphereGrad.addColorStop(0.75, 'rgba(0, 0, 0, 0.2)');
-  sphereGrad.addColorStop(1, 'rgba(0, 0, 0, 0.75)');
+  sphereGrad.addColorStop(0.75, 'rgba(0, 0, 0, 0.22)');
+  sphereGrad.addColorStop(1, 'rgba(0, 0, 0, 0.78)');
 
   ctx.fillStyle = sphereGrad;
   ctx.beginPath();
@@ -52,22 +52,22 @@ export function createMarbleTexture(country: Country, size: number = 128): HTMLC
     0,
     cx - radius * 0.38,
     cy - radius * 0.38,
-    radius * 0.48
+    radius * 0.52
   );
-  highlightGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
-  highlightGrad.addColorStop(0.4, 'rgba(255, 255, 255, 0.35)');
+  highlightGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+  highlightGrad.addColorStop(0.35, 'rgba(255, 255, 255, 0.4)');
   highlightGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
 
   ctx.fillStyle = highlightGrad;
   ctx.beginPath();
-  ctx.arc(cx - radius * 0.38, cy - radius * 0.38, radius * 0.48, 0, Math.PI * 2);
+  ctx.arc(cx - radius * 0.38, cy - radius * 0.38, radius * 0.52, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
 
   // 5. Crisp Outer Border Ring & Specular Rim
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
-  ctx.lineWidth = Math.max(1.5, size * 0.025);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+  ctx.lineWidth = Math.max(2, size * 0.03);
   ctx.beginPath();
   ctx.arc(cx, cy, radius - 1.5, 0, Math.PI * 2);
   ctx.stroke();
@@ -244,22 +244,32 @@ function drawFlagPattern(ctx: CanvasRenderingContext2D, country: Country, size: 
     }
   }
 
-  // Draw Country ID in center for instant recognition during broadcast!
+  // Draw High-Contrast Country ID Badge in center for instant recognition during broadcast
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.8)';
-  ctx.shadowBlur = 4;
+  const badgeW = size * 0.58;
+  const badgeH = size * 0.32;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = Math.max(1.5, size * 0.02);
+  ctx.beginPath();
+  ctx.roundRect((size - badgeW) / 2, (size - badgeH) / 2, badgeW, badgeH, size * 0.08);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+  ctx.shadowBlur = 6;
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = `bold ${Math.round(size * 0.28)}px 'Segoe UI', Arial, sans-serif`;
+  ctx.font = `900 ${Math.round(size * 0.22)}px 'Segoe UI', Arial, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(country.id, size / 2, size / 2);
+  ctx.fillText(country.id, size / 2, size / 2 + 1);
   ctx.restore();
 }
 
 /**
  * Gets or creates the cached marble canvas
  */
-export function getMarbleCanvas(country: Country, size: number = 128): HTMLCanvasElement {
+export function getMarbleCanvas(country: Country, size: number = 192): HTMLCanvasElement {
   const key = `${country.id}_${size}`;
   if (!marbleCache.has(key)) {
     const canvas = createMarbleTexture(country, size);

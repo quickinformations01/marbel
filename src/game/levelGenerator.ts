@@ -92,9 +92,9 @@ export function generateLevel(
     type: 'funnel',
     x: arenaWidth / 2,
     y: 220,
-    width: arenaWidth * 0.92,
+    width: arenaWidth * 0.94,
     height: 320,
-    params: { opening: Math.max(260, arenaWidth * 0.35 - difficulty * 8) },
+    params: { opening: Math.max(340, arenaWidth * 0.4 - difficulty * 6) },
   });
 
   let currentY = 460;
@@ -327,9 +327,9 @@ export function generateLevel(
     type: 'funnel',
     x: arenaWidth / 2,
     y: arenaHeight - 260,
-    width: arenaWidth * 0.88,
+    width: arenaWidth * 0.9,
     height: 280,
-    params: { opening: Math.max(280, 380 - difficulty * 10) },
+    params: { opening: Math.max(340, 440 - difficulty * 8) },
   });
 
   // Calculate target survivors & elimination quota
@@ -372,13 +372,13 @@ export function generateLevel(
     launchChute: {
       x: arenaWidth / 2,
       y: 70,
-      width: arenaWidth * 0.72,
+      width: arenaWidth * 0.8,
     },
     exitPortal: {
       x: arenaWidth / 2,
       y: arenaHeight - 75,
-      width: 280,
-      height: 55,
+      width: 340,
+      height: 60,
     },
   };
 }

@@ -437,7 +437,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine }) => {
       }
 
       // 2. Pre-rendered High-Res 3D Marble Bitmap
-      const marbleCanvas = getMarbleCanvas(comp.country, 128);
+      const marbleCanvas = getMarbleCanvas(comp.country, 192);
       const diameter = comp.radius * 2;
 
       ctx.save();
@@ -447,20 +447,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine }) => {
       const isWinner = comp.isWinner || (comp.qualified && comp.finishRank === 1);
 
       if (isWinner) {
-        // Energetic victory bounce squash & stretch
+        // Energetic victory bounce squash & stretch + grand winner size boost
         const bounceSquash = 1.0 + Math.sin(time * 0.014) * 0.12;
-        ctx.scale(2.0 - bounceSquash, bounceSquash);
+        const winScale = 1.4;
+        ctx.scale((2.0 - bounceSquash) * winScale, bounceSquash * winScale);
 
         // Golden Victory Aura & Pulsing Halo Rings
-        const auraPulse = Math.sin(time * 0.008) * 8 + 24;
+        const auraPulse = Math.sin(time * 0.008) * 10 + 28;
         ctx.shadowColor = '#FFDF00';
         ctx.shadowBlur = auraPulse;
 
         // Radiating victory shockwave ring
-        const ringRad = comp.radius + ((time * 0.05) % (comp.radius * 1.8));
-        const ringAlpha = Math.max(0, 1 - (ringRad - comp.radius) / (comp.radius * 1.8));
+        const ringRad = comp.radius * winScale + ((time * 0.05) % (comp.radius * 2.2));
+        const ringAlpha = Math.max(0, 1 - (ringRad - comp.radius * winScale) / (comp.radius * 2.2));
         ctx.strokeStyle = `rgba(255, 223, 0, ${ringAlpha})`;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.arc(0, 0, ringRad, 0, Math.PI * 2);
         ctx.stroke();

@@ -118,10 +118,13 @@ export class CinematicCamera {
         this.targetX = avgX * 0.6 + leader.x * 0.4;
         this.targetY = avgY * 0.65 + leader.y * 0.35;
 
-        // Scale zoom based on pack dispersion
-        const spreadY = Math.max(400, maxY - minY + 200);
-        const baseZoom = activeCompetitors.length > 80 ? 0.62 : activeCompetitors.length > 30 ? 0.75 : 0.95;
-        this.targetZoom = Math.min(baseZoom, (this.canvasHeight * 0.65) / spreadY);
+        // Scale zoom based on pack dispersion and mobile/desktop aspect ratio
+        const isMobile = this.canvasWidth < this.canvasHeight || this.canvasWidth < 768;
+        const spreadY = Math.max(380, maxY - minY + 220);
+        const spreadX = Math.max(300, maxX - minX + 160);
+        const baseZoom = activeCompetitors.length > 80 ? (isMobile ? 0.48 : 0.62) : activeCompetitors.length > 30 ? (isMobile ? 0.58 : 0.75) : (isMobile ? 0.75 : 0.95);
+        const targetFitZoom = Math.min((this.canvasHeight * 0.65) / spreadY, (this.canvasWidth * 0.85) / spreadX);
+        this.targetZoom = Math.min(baseZoom, Math.max(isMobile ? 0.42 : 0.55, targetFitZoom));
       }
     }
 
